@@ -74,9 +74,9 @@ def main():
             ok = False
 
     # 7. default recordings dir location
-    parts = RECORDINGS_DIR.parts[-3:]
-    if parts != ("scripts", "recorder", "recordings"):
-        print(f"FAIL: RECORDINGS_DIR parts {parts}")
+    parts = RECORDINGS_DIR.parts[-2:]
+    if parts != ("recorder", "recordings"):
+        print(f"FAIL: unexpected RECORDINGS_DIR {RECORDINGS_DIR}")
         ok = False
 
     print()

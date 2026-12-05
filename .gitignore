@@ -56,5 +56,5 @@ docs/
 .vscode/
 .idea/
 *venv/
-scripts/recorder/recordings/
+tools/recorder/recordings/
 __pycache__/
