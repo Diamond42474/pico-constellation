@@ -13,9 +13,9 @@ frame-level integrity checking and live statistics.
 - Validates every frame (sync word, header fields, CRC-16/CCITT) and
   tracks stream health: missing frames, missing samples, firmware-reported
   drops, index resets, and resynchronizations.
-- Writes validated samples as a GNU Radio-ready float32 stream at
-  44.1 kHz: each sample holds the exact uint16 ADC code value (no
-  offset, no scaling).
+- Writes each capture as three sibling files sharing one basename:
+  a float32 `.dat` for GNU Radio (exact ADC code values), the exact
+  uint16 `.raw` device stream, and a 16-bit PCM `.wav` for playback.
 - Prints a live status line (measured rate, sample/frame counts, error
   counts) and a final statistics report.
 
@@ -81,8 +81,9 @@ the stream. Captures are saved as timestamped files in the git-ignored
 `recordings/` folder:
 
 ```
-recordings/capture_2026-11-13_15-07-32.sigmf-data
-recordings/capture_2026-11-13_15-07-32.sigmf-meta
+recordings/capture_2026-11-13_15-07-32.dat
+recordings/capture_2026-11-13_15-07-32.raw
+recordings/capture_2026-11-13_15-07-32.wav
 ```
 
 The status bar shows the live state (Streaming/Recording), rate, sample
@@ -92,25 +93,30 @@ automatically.
 
 ## Output format
 
-Headerless little-endian float32 samples, mono, at 44.1 kHz. Each
-sample is the exact numeric value of the uint16 ADC code that
-produced it — no offset and no scaling — so the ADC stream is
-preserved losslessly (float32 represents every uint16 value exactly).
+Each capture writes three files sharing one basename:
 
-Each capture also writes a SigMF sidecar (`<name>.sigmf-meta`) next
-to the data file, recording datatype `rf32_le` and the sample rate
-from the `SAMPLE_RATE` constant in `recorder_core/session.py`
-(change it there if the firmware rate ever changes). Default
-captures are a SigMF pair (`.sigmf-data` + `.sigmf-meta`), so a
-SigMF-aware File Source infers float type and rate from the
-sidecar. With a plain File Source block, set **Type = Float** and
-44100 Hz manually; an explicit `--out` filename is kept as-is and
-gets a `.sigmf-meta` sibling describing it.
+- `<name>.dat` — headerless little-endian float32, mono, at
+  44.1 kHz. Each sample is the exact numeric value of the uint16
+  ADC code that produced it — no offset and no scaling — so the ADC
+  stream is preserved losslessly (float32 represents every uint16
+  value exactly). For GNU Radio, use a **File Source** block with
+  **Type = Float** and set the flowgraph rate to 44100 Hz.
+- `<name>.raw` — the exact little-endian uint16 ADC stream as
+  received from the device. Best for replaying recordings through
+  parsers/tests written in Python or C.
+- `<name>.wav` — 16-bit PCM WAV at 44.1 kHz for playback in audio
+  tools. PCM is signed, so codes are re-centered (`code - 32768`);
+  the `.dat` and `.raw` files keep the exact ADC values.
+
+The sample rate comes from the `SAMPLE_RATE` constant in
+`recorder_core/session.py` — change it there if the firmware rate
+ever changes, and set the same rate in the GNU Radio flowgraph.
 
 ```python
 import numpy as np
 
-data = np.fromfile("capture.sigmf-data", dtype="<f4")  # exact ADC codes
+data = np.fromfile("capture.dat", dtype="<f4")  # exact ADC codes
+raw = np.fromfile("capture.raw", dtype="<u2")   # exact device stream
 ```
 
 ## Wire protocol

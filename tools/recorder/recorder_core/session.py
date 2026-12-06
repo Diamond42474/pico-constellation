@@ -1,26 +1,24 @@
-"""Recording session: write validated samples to a timestamped file.
+"""Recording session: write validated samples to timestamped files.
 
 Default output location is the git-ignored ``recordings/`` folder next
-to the recorder tool. Files are named with a local-time timestamp:
+to the recorder tool. Each capture writes three sibling files sharing
+one timestamped basename:
 
-    recordings/capture_2026-11-13_15-07-32.sigmf-data
-    recordings/capture_2026-11-13_15-07-32.sigmf-meta
+    recordings/capture_2026-11-13_15-07-32.dat   float32 for GNU Radio
+    recordings/capture_2026-11-13_15-07-32.raw   exact uint16 ADC stream
+    recordings/capture_2026-11-13_15-07-32.wav   16-bit PCM for playback
 
-The data file is a headerless stream of little-endian float32 samples
-in GNU Radio's raw binary format: feed it to a File Source block with
-Type=Float and set the flowgraph sample rate to ``SAMPLE_RATE``.
-Each sample holds the exact numeric value of the uint16 ADC code
-that produced it -- no offset, no scaling. The .sigmf-meta sidecar
-records that datatype and sample rate (SigMF ``rf32_le``), so a
-SigMF-aware source needs no guessing. Explicit output paths keep
-their filename and get a .sigmf-meta sibling describing them via
-``core:dataset``.
+All formats are mono at ``SAMPLE_RATE``. The .dat holds each ADC code
+as a float32 with its identical numeric value (no offset, no
+scaling) for GNU Radio's File Source (Type=Float); the .raw is the
+device stream byte for byte; the .wav is standard signed PCM
+(code - 32768) for audio tools.
 """
 
 import array
-import json
 import sys
 import time
+import wave
 from pathlib import Path
 
 # tools/recorder/recordings/ (recorder_core/ -> recorder/)
@@ -28,14 +26,10 @@ RECORDINGS_DIR = Path(__file__).resolve().parent.parent / "recordings"
 
 FILENAME_PREFIX = "capture"
 
-# Recordings are headerless float32 streams for GNU Radio File Source.
-# Default captures use the SigMF pair of extensions (.sigmf-data +
-# .sigmf-meta sidecar); explicit output paths keep their filename
-# and get a .sigmf-meta sibling describing them (core:dataset).
-FILE_SUFFIX = ".sigmf-data"
-META_SUFFIX = ".sigmf-meta"
-SIGMF_DATATYPE = "rf32_le"
-SIGMF_VERSION = "1.2.0"
+# Sibling formats written for every capture, sharing one basename.
+FILE_SUFFIX = ".dat"    # float32 for GNU Radio
+RAW_SUFFIX = ".raw"     # exact uint16 device stream (tests/replay)
+WAV_SUFFIX = ".wav"     # 16-bit PCM for playback
 
 # ADC sample rate (Hz). Single source of truth for recording
 # metadata: if the firmware rate ever changes, change it here and
@@ -44,22 +38,31 @@ SAMPLE_RATE = 44100
 
 
 class RecordingSession:
-    """An open recording file.
+    """An open recording (one .dat/.raw/.wav sibling set).
 
-    Use ``RecordingSession.open()`` for the default timestamped file in
-    the recordings folder, or construct directly with an explicit path.
+    Use ``RecordingSession.open()`` for the default timestamped files
+    in the recordings folder, or construct directly with an explicit
+    path; the given path's stem is reused for all three siblings.
     """
 
     def __init__(self, path):
-        self.path = Path(path)
-        self.meta_path = self.path.with_suffix(META_SUFFIX)
+        stem = Path(path).with_suffix("")
+        self.path = stem.with_suffix(FILE_SUFFIX)
+        self.raw_path = stem.with_suffix(RAW_SUFFIX)
+        self.wav_path = stem.with_suffix(WAV_SUFFIX)
+
         self._file = open(self.path, "wb")
+        self._raw_file = open(self.raw_path, "wb")
+        self._wav_file = wave.open(str(self.wav_path), "wb")
+        self._wav_file.setnchannels(1)
+        self._wav_file.setsampwidth(2)
+        self._wav_file.setframerate(SAMPLE_RATE)
+
         self.samples_written = 0
-        self._write_metadata()
 
     @classmethod
     def open(cls, directory=None, prefix=FILENAME_PREFIX, now=None):
-        """Open a new recording file.
+        """Open a new recording file set.
 
         directory: output folder (default: the git-ignored recordings dir)
         prefix: filename prefix (default: "capture")
@@ -84,75 +87,42 @@ class RecordingSession:
 
         return cls(path)
 
-    def _write_metadata(self):
-        """Write the SigMF sidecar describing this recording.
-
-        Best effort: a metadata failure must never lose a capture,
-        so OS errors are ignored.
-        """
-
-        global_info = {
-            "core:datatype": SIGMF_DATATYPE,
-            "core:sample_rate": SAMPLE_RATE,
-            "core:version": SIGMF_VERSION,
-            "core:hw": "Pico Constellation ADC recorder",
-            "core:description": (
-                "Mono float32 samples holding exact uint16 ADC "
-                "codes (no offset or scaling)."
-            ),
-        }
-        if self.path.suffix != FILE_SUFFIX:
-            # Non-Conforming Dataset: name the data file explicitly.
-            global_info["core:dataset"] = self.path.name
-
-        metadata = {
-            "global": global_info,
-            "captures": [
-                {
-                    "core:sample_start": 0,
-                    "core:datetime": time.strftime(
-                        "%Y-%m-%dT%H:%M:%SZ", time.gmtime()
-                    ),
-                }
-            ],
-            "annotations": [],
-        }
-
-        try:
-            self.meta_path.write_text(
-                json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
-            )
-        except OSError:
-            pass
-
     def write(self, sample_bytes):
-        """Append samples converted to little-endian float32.
+        """Append samples in dat/raw/wav formats (see module docstring).
 
-        Input is little-endian uint16 ADC codes. Each code is written
-        as a float32 holding the identical numeric value, so nothing
-        is offset or scaled. float32 represents every uint16 value
-        exactly. A trailing odd byte, if any, is dropped.
+        Input is little-endian uint16 ADC codes. A trailing odd byte,
+        if any, is dropped.
         """
 
         count = len(sample_bytes) // 2
         if count == 0:
             return
 
+        raw_bytes = sample_bytes[: count * 2]
+
         codes = array.array("H")
-        codes.frombytes(sample_bytes[: count * 2])
+        codes.frombytes(raw_bytes)
         if sys.byteorder != "little":
             codes.byteswap()
 
-        samples = array.array("f", codes)
+        floats = array.array("f", codes)
         if sys.byteorder != "little":
-            samples.byteswap()
+            floats.byteswap()
 
-        self._file.write(samples.tobytes())
+        pcm = array.array("h", (code - 32768 for code in codes))
+        if sys.byteorder != "little":
+            pcm.byteswap()
+
+        self._file.write(floats.tobytes())
+        self._raw_file.write(raw_bytes)
+        self._wav_file.writeframes(pcm.tobytes())
         self.samples_written += count
 
     def close(self):
         if self._file is not None:
             self._file.close()
+            self._raw_file.close()
+            self._wav_file.close()
             self._file = None
 
     def summary(self):
