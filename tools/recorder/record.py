@@ -4,15 +4,17 @@ Record raw ADC samples streamed from a Pico Constellation recorder.
 
 Usage:
     python record.py --port COM5
-    python record.py --port /dev/ttyACM0 --duration 30 --out capture.raw
+    python record.py --port /dev/ttyACM0 --duration 30 --out capture.dat
     python record.py --port COM5 --expected-rate 44100
 
 The wire protocol, serial source, and recording session live in the
 recorder_core package; this file is the command-line front end.
 
-Samples are saved as raw uint16 little-endian data, compatible with:
+Samples are saved as little-endian float32 holding the exact uint16
+ADC codes (no offset, no scaling), ready for GNU Radio's File Source
+(Type=Float) at the nominal sample rate. Compatible with:
 
-    np.fromfile(FILENAME, dtype=np.uint16)
+    np.fromfile(FILENAME, dtype="<f4")
 """
 
 import argparse
@@ -40,8 +42,9 @@ def main():
 
     ap.add_argument(
         "--out",
-        default="capture.raw",
-        help="Output raw file. Default: capture.raw"
+        default=None,
+        help="Output float32 file for GNU Radio. "
+        "Default: timestamped file in recordings/"
     )
 
     ap.add_argument(
@@ -92,14 +95,17 @@ def main():
         print("\nAborted before connecting.")
         return 1
 
-    session = RecordingSession(args.out)
+    if args.out is None:
+        session = RecordingSession.open()
+    else:
+        session = RecordingSession(args.out)
 
     source.start()
 
     start = time.monotonic()
 
     print(
-        f"Recording to {args.out} "
+        f"Recording to {session.path} "
         f"(expected ~{args.expected_rate:.0f} Hz). "
         "Press Ctrl+C to stop."
     )
@@ -263,7 +269,7 @@ def main():
     )
 
     print(
-        f"\nSaved {samples_written * 2:,} bytes to {args.out}"
+        f"\nSaved {samples_written * 4:,} bytes to {session.path}"
     )
 
     if source.errors:

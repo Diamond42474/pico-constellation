@@ -1,6 +1,6 @@
 @echo off
 rem Launcher for the Pico Constellation recorder host tool.
-rem Usage: record.bat --port COM5 [--duration 30] [--out capture.raw]
+rem Usage: record.bat --port COM5 [--duration 30] [--out file.dat]
 
 set "VENV_DIR=.venv"
 

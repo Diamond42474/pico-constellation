@@ -13,8 +13,9 @@ frame-level integrity checking and live statistics.
 - Validates every frame (sync word, header fields, CRC-16/CCITT) and
   tracks stream health: missing frames, missing samples, firmware-reported
   drops, index resets, and resynchronizations.
-- Writes validated samples as raw little-endian uint16 data at 44.1 kHz —
-  ready for plotting, DSP, or conversion to WAV.
+- Writes validated samples as a GNU Radio-ready float32 stream at
+  44.1 kHz: each sample holds the exact uint16 ADC code value (no
+  offset, no scaling).
 - Prints a live status line (measured rate, sample/frame counts, error
   counts) and a final statistics report.
 
@@ -28,13 +29,13 @@ frame-level integrity checking and live statistics.
 From this directory:
 
 ```bash
-python record.py --port COM5 --duration 30 --out capture.raw
+python record.py --port COM5 --duration 30
 ```
 
 On Linux/macOS the port is usually `/dev/ttyACM0`:
 
 ```bash
-python record.py --port /dev/ttyACM0 --duration 30 --out capture.raw
+python record.py --port /dev/ttyACM0 --duration 30
 ```
 
 If the device is not plugged in yet, the tool waits and retries every
@@ -44,7 +45,7 @@ to the output file.
 | Option | Default | Description |
 |---|---|---|
 | `--port` | (required) | Serial port, e.g. `COM5` or `/dev/ttyACM0` |
-| `--out` | `capture.raw` | Output file for raw sample data |
+| `--out` | timestamped file in `recordings/` | Output float32 file for GNU Radio |
 | `--duration` | run until Ctrl+C | Recording length in seconds |
 | `--expected-rate` | `44100` | Nominal ADC rate, used in the status line |
 
@@ -80,7 +81,7 @@ the stream. Captures are saved as timestamped files in the git-ignored
 `recordings/` folder:
 
 ```
-recordings/capture_2026-11-13_15-07-32.raw
+recordings/capture_2026-11-13_15-07-32.dat
 ```
 
 The status bar shows the live state (Streaming/Recording), rate, sample
@@ -90,15 +91,20 @@ automatically.
 
 ## Output format
 
-Raw little-endian unsigned 16-bit samples, no header, at 44.1 kHz.
-Load and convert to WAV with:
+Headerless little-endian float32 samples, mono, at 44.1 kHz. Each
+sample is the exact numeric value of the uint16 ADC code that
+produced it — no offset and no scaling — so the ADC stream is
+preserved losslessly (float32 represents every uint16 value exactly).
+
+For GNU Radio, use a **File Source** block with **Type = Float** and
+set the flowgraph rate to 44100 Hz (the `SAMPLE_RATE` constant in
+`recorder_core/session.py` — change it there if the firmware rate
+ever changes).
 
 ```python
 import numpy as np
-from scipy.io import wavfile
 
-data = np.fromfile("capture.raw", dtype="<u2").astype(np.float32)
-wavfile.write("capture.wav", 44100, data)
+data = np.fromfile("capture.dat", dtype="<f4")  # exact ADC codes
 ```
 
 ## Wire protocol

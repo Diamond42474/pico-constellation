@@ -5,6 +5,7 @@ Tests for recorder_core.session: timestamped recording files.
 Runs without hardware; uses a temporary directory.
 """
 import os
+import struct
 import sys
 import tempfile
 import time
@@ -20,10 +21,10 @@ def main():
 
     with tempfile.TemporaryDirectory() as tmp:
 
-        # 1. open() creates the directory and a timestamped .raw file
+        # 1. open() creates the directory and a timestamped .dat file
         t = time.struct_time((2026, 11, 13, 15, 7, 32, 0, 0, -1))
         s = RecordingSession.open(directory=tmp, now=t)
-        expected = os.path.join(tmp, "capture_2026-11-13_15-07-32.raw")
+        expected = os.path.join(tmp, "capture_2026-11-13_15-07-32.dat")
         if str(s.path) != expected:
             print(f"FAIL: path {s.path} != {expected}")
             ok = False
@@ -34,7 +35,7 @@ def main():
 
         # 2. same-second collision gets a _2 suffix
         s2 = RecordingSession.open(directory=tmp, now=t)
-        expected2 = os.path.join(tmp, "capture_2026-11-13_15-07-32_2.raw")
+        expected2 = os.path.join(tmp, "capture_2026-11-13_15-07-32_2.dat")
         if str(s2.path) != expected2:
             print(f"FAIL: collision path {s2.path} != {expected2}")
             ok = False
@@ -42,21 +43,26 @@ def main():
 
         # 3. custom prefix
         s3 = RecordingSession.open(directory=tmp, prefix="test", now=t)
-        if os.path.basename(str(s3.path)) != "test_2026-11-13_15-07-32.raw":
+        if os.path.basename(str(s3.path)) != "test_2026-11-13_15-07-32.dat":
             print(f"FAIL: prefix not honored: {s3.path}")
             ok = False
         s3.close()
 
-        # 4. write() counts samples and writes bytes
+        # 4. write() counts samples and writes exact float32 codes
         s4 = RecordingSession.open(directory=tmp, now=t)
-        s4.write(b"\x01\x00" * 100)          # 100 samples, 200 bytes
-        s4.write(b"\x02\x00" * 50)           # 50 more
+        s4.write(b"\x01\x00" * 100)          # code 1, 100 samples
+        s4.write(b"\xff\xff" * 50)           # code 65535, 50 more
         if s4.samples_written != 150:
             print(f"FAIL: samples_written {s4.samples_written} != 150")
             ok = False
         s4.close()
-        if os.path.getsize(s4.path) != 300:
-            print(f"FAIL: file size {os.path.getsize(s4.path)} != 300")
+        if os.path.getsize(s4.path) != 600:
+            print(f"FAIL: file size {os.path.getsize(s4.path)} != 600")
+            ok = False
+        with open(s4.path, "rb") as fh:
+            values = struct.unpack("<150f", fh.read())
+        if values != (1.0,) * 100 + (65535.0,) * 50:
+            print(f"FAIL: float values wrong: {values[:3]} ... {values[-3:]}")
             ok = False
 
         # 5. summary mentions sample count
@@ -65,11 +71,11 @@ def main():
             ok = False
 
         # 6. explicit path via constructor
-        p = os.path.join(tmp, "explicit.raw")
+        p = os.path.join(tmp, "explicit.dat")
         s5 = RecordingSession(p)
         s5.write(b"\x00\x00")
         s5.close()
-        if not os.path.exists(p) or os.path.getsize(p) != 2:
+        if not os.path.exists(p) or os.path.getsize(p) != 4:
             print("FAIL: explicit path write")
             ok = False
 

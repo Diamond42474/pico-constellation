@@ -3,9 +3,17 @@
 Default output location is the git-ignored ``recordings/`` folder next
 to the recorder tool. Files are named with a local-time timestamp:
 
-    recordings/capture_2026-11-13_15-07-32.raw
+    recordings/capture_2026-11-13_15-07-32.dat
+
+The file is a headerless stream of little-endian float32 samples in
+GNU Radio's raw binary format: feed it to a File Source block with
+Type=Float and set the flowgraph sample rate to ``SAMPLE_RATE``.
+Each sample holds the exact numeric value of the uint16 ADC code
+that produced it -- no offset, no scaling.
 """
 
+import array
+import sys
 import time
 from pathlib import Path
 
@@ -14,6 +22,12 @@ RECORDINGS_DIR = Path(__file__).resolve().parent.parent / "recordings"
 
 FILENAME_PREFIX = "capture"
 
+# Recordings are headerless float32 streams for GNU Radio File Source.
+FILE_SUFFIX = ".dat"
+
+# ADC sample rate (Hz). Single source of truth for recording
+# metadata: if the firmware rate ever changes, change it here and
+# set the same rate in the GNU Radio flowgraph.
 SAMPLE_RATE = 44100
 
 
@@ -47,20 +61,39 @@ class RecordingSession:
             now if now is not None else time.localtime(),
         )
 
-        path = directory / f"{prefix}_{stamp}.raw"
+        path = directory / f"{prefix}_{stamp}{FILE_SUFFIX}"
 
         suffix = 2
         while path.exists():
-            path = directory / f"{prefix}_{stamp}_{suffix}.raw"
+            path = directory / f"{prefix}_{stamp}_{suffix}{FILE_SUFFIX}"
             suffix += 1
 
         return cls(path)
 
     def write(self, sample_bytes):
-        """Append raw little-endian uint16 sample bytes."""
+        """Append samples converted to little-endian float32.
 
-        self._file.write(sample_bytes)
-        self.samples_written += len(sample_bytes) // 2
+        Input is little-endian uint16 ADC codes. Each code is written
+        as a float32 holding the identical numeric value, so nothing
+        is offset or scaled. float32 represents every uint16 value
+        exactly. A trailing odd byte, if any, is dropped.
+        """
+
+        count = len(sample_bytes) // 2
+        if count == 0:
+            return
+
+        codes = array.array("H")
+        codes.frombytes(sample_bytes[: count * 2])
+        if sys.byteorder != "little":
+            codes.byteswap()
+
+        samples = array.array("f", codes)
+        if sys.byteorder != "little":
+            samples.byteswap()
+
+        self._file.write(samples.tobytes())
+        self.samples_written += count
 
     def close(self):
         if self._file is not None:
