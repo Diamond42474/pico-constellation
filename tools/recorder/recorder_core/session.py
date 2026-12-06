@@ -9,7 +9,7 @@ to the recorder tool. Files are named with a local-time timestamp:
 import time
 from pathlib import Path
 
-# scripts/recorder/recordings/ (recorder_core/ -> recorder/)
+# tools/recorder/recordings/ (recorder_core/ -> recorder/)
 RECORDINGS_DIR = Path(__file__).resolve().parent.parent / "recordings"
 
 FILENAME_PREFIX = "capture"
