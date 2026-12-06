@@ -12,7 +12,8 @@ recorder_core package; this file is the command-line front end.
 
 Samples are saved as little-endian float32 holding the exact uint16
 ADC codes (no offset, no scaling), ready for GNU Radio's File Source
-(Type=Float) at the nominal sample rate. Compatible with:
+(Type=Float) at the nominal sample rate, with a SigMF .sigmf-meta
+sidecar written next to the output. Compatible with:
 
     np.fromfile(FILENAME, dtype="<f4")
 """

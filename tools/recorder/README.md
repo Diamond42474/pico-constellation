@@ -81,7 +81,8 @@ the stream. Captures are saved as timestamped files in the git-ignored
 `recordings/` folder:
 
 ```
-recordings/capture_2026-11-13_15-07-32.dat
+recordings/capture_2026-11-13_15-07-32.sigmf-data
+recordings/capture_2026-11-13_15-07-32.sigmf-meta
 ```
 
 The status bar shows the live state (Streaming/Recording), rate, sample
@@ -96,15 +97,20 @@ sample is the exact numeric value of the uint16 ADC code that
 produced it — no offset and no scaling — so the ADC stream is
 preserved losslessly (float32 represents every uint16 value exactly).
 
-For GNU Radio, use a **File Source** block with **Type = Float** and
-set the flowgraph rate to 44100 Hz (the `SAMPLE_RATE` constant in
-`recorder_core/session.py` — change it there if the firmware rate
-ever changes).
+Each capture also writes a SigMF sidecar (`<name>.sigmf-meta`) next
+to the data file, recording datatype `rf32_le` and the sample rate
+from the `SAMPLE_RATE` constant in `recorder_core/session.py`
+(change it there if the firmware rate ever changes). Default
+captures are a SigMF pair (`.sigmf-data` + `.sigmf-meta`), so a
+SigMF-aware File Source infers float type and rate from the
+sidecar. With a plain File Source block, set **Type = Float** and
+44100 Hz manually; an explicit `--out` filename is kept as-is and
+gets a `.sigmf-meta` sibling describing it.
 
 ```python
 import numpy as np
 
-data = np.fromfile("capture.dat", dtype="<f4")  # exact ADC codes
+data = np.fromfile("capture.sigmf-data", dtype="<f4")  # exact ADC codes
 ```
 
 ## Wire protocol
