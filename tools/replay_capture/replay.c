@@ -82,7 +82,7 @@ int main(int argc, char **argv)
     int baud = argc > 2 ? atoi(argv[2]) : 500;
     int fs = argc > 3 ? atoi(argv[3]) : 44100;
     int as_uint16 = argc > 4 ? atoi(argv[4]) : 0;
-    float threshold = argc > 5 ? atof(argv[5]) : 0.10f;
+    float threshold = argc > 5 ? atof(argv[5]) : pconfigFSK_POWER_THRESHOLD;
 
     if (baud <= 0 || fs <= 0) {
         fprintf(stderr, "invalid baud/sample rate\n");
