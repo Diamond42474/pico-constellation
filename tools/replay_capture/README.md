@@ -84,10 +84,11 @@ changing hardware. Conversely, do not assume a lower threshold is always better:
 very low thresholds can admit noise, although the preamble and CRC keep false
 packets unlikely.
 
-Also note the working-tree `pconfig.h` still says `pconfigBAUD_RATE (250)` while
-its comments and this capture use 500. The tool explicitly configures 500/44100;
-make sure the firmware build that produced the capture used the same baud and
-sample rate. The tool prints a warning when the CLI values differ from pconfig.
+`pconfig.h` now defaults to `pconfigBAUD_RATE (500)` (and therefore
+`pconfigSAMPLES_PER_SYMBOL` 88 at 44100 Hz), matching the tool default and this
+capture. If you replay a capture recorded at another baud/sample rate, pass
+those values explicitly; the tool prints a warning when the CLI values differ
+from pconfig.
 
 ## Format notes
 
