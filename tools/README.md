@@ -12,6 +12,7 @@ used to capture, analyze, and build assets around it.
 | [`analysis/`](analysis/) | Offline DSP/visualization scripts for raw audio captures, plus the sample captures they use. | No. |
 | [`html/`](html/) | Compresses the web UI and embeds it into a C header for the firmware. | No. |
 | [`firmware/`](firmware/) | Firmware helpers: memory reporting and raw-audio-to-C-header conversion. | No. |
+| [`replay_capture/`](replay_capture/) | Linux replay of a `.dat`/`.raw` capture through the real Peregrine decoder, printing CRC-valid packets. | No. |
 
 ## Notes
 
@@ -42,4 +43,14 @@ Check firmware memory use:
 
 ```bash
 python3 tools/firmware/mem_report.py build/pico-constellation/pico-constellation.elf
+```
+
+Replay a capture through the real decoder:
+
+```bash
+cd tools/replay_capture
+cmake -S . -B build
+cmake --build build
+./build/replay_capture path/to/capture.dat
+BIN=./build/replay_capture ./sweep.sh path/to/capture.dat 500 44100
 ```

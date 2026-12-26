@@ -1,30 +1,30 @@
 # Linux capture replay tool
 
 This tool feeds a recorded ADC capture into the **actual Peregrine Constellation
-decoder chain** and prints the CRC-valid packets it produces:
+decoder chain** and prints the CRC-valid packets it finds:
 
 ```
 FSK decoder -> bit-stuff unstuffing -> byte assembler -> packet decoder -> packet_t
 ```
 
-It compiles on Linux with `gcc`/`make`. It does not run the Pico ADC, USB,
-network, orchestrator, or transmitter; it replaces only the sample source with
-the file. The decoding code is the real library code, not a mock or a Python
-port.
+It compiles on Linux with CMake. It does not run the Pico ADC, USB, network,
+orchestrator, or transmitter; it replaces only the sample source with the file.
+The decoding code is the real library code, not a mock or a Python port.
 
 ## Build
 
 From this directory:
 
 ```bash
-make
+cmake -S . -B build
+cmake --build build
 ```
 
-The Makefile builds against `../../lib/peregrine-constellation`. If your checkout
-layout differs, override:
+The output is `build/replay_capture`. If your peregrine checkout is elsewhere:
 
 ```bash
-make PEPERIGINE=/path/to/peregrine-constellation
+cmake -S . -B build -DPEREGRINE_DIR=/path/to/peregrine-constellation
+cmake --build build
 ```
 
 ## Run
@@ -33,13 +33,13 @@ The attached capture is a recorder `.dat` (headerless little-endian float32 ADC
 codes) at 500 baud / 44100 Hz. Defaults are set for that case:
 
 ```bash
-./replay_capture /path/to/capture.dat
+./build/replay_capture /path/to/capture.dat
 ```
 
 Explicit form:
 
 ```bash
-./replay_capture capture.dat 500 44100 0 0.10
+./build/replay_capture capture.dat 500 44100 0 0.10
 #                      file     baud  fs       uint16 threshold
 ```
 
@@ -60,6 +60,15 @@ PACKET 1 ... id=111 ... KM7DEJ111
 PACKET 2 ... id=112 ... KM7DEJ112
 RESULT: 3 packet(s) decoded ...
 ```
+
+## Threshold sweep
+
+```bash
+BIN=./build/replay_capture ./sweep.sh /path/to/capture.dat 500 44100
+```
+
+This runs thresholds 0.02–0.50 and prints the packet count for each, useful for
+seeing how much margin a capture has.
 
 ## Important: threshold/gain
 
@@ -99,12 +108,3 @@ sample rate. The tool prints a warning when the CLI values differ from pconfig.
   pass different thresholds.
 - The packet CRC is the existing additive CRC, not a stronger CRC; the tool
   prints whatever the actual decoder accepts.
-
-## Threshold sweep
-
-```bash
-./sweep.sh capture.dat 500 44100
-```
-
-This runs thresholds 0.02–0.50 and prints the packet count for each, which is
-useful for seeing how much margin a capture has.
