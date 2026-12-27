@@ -34,7 +34,7 @@ WAV_SUFFIX = ".wav"     # 16-bit PCM for playback
 # ADC sample rate (Hz). Single source of truth for recording
 # metadata: if the firmware rate ever changes, change it here and
 # set the same rate in the GNU Radio flowgraph.
-SAMPLE_RATE = 44100
+SAMPLE_RATE = 48000
 
 
 class RecordingSession:

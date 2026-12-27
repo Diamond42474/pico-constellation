@@ -29,8 +29,8 @@ Exploratory DSP/visualization for `capture.raw`:
 Edit the constants at the top (`FILENAME`, `SAMPLE_RATE`, `LOW_TONE`,
 `HIGH_TONE`, `BAUD_RATE`) for a different capture.
 
-> Note: the time axis uses `SAMPLE_RATE` (79200) while the filter design
-> uses 70400. That inconsistency is inherited from the original script;
+> Note: the time axis uses `SAMPLE_RATE` (86400) while the filter design
+> uses 76800. That inconsistency is inherited from the original script;
 > verify the rates before trusting the plotted results.
 
 ### `graph_csv.py`
@@ -46,7 +46,7 @@ will fail on first run.
 
 One-off helper that reads `capture.raw`, subtracts 2048 to convert the
 unsigned ADC values to centered signed samples, and writes
-`capture_centered2.wav` at 70400 Hz.
+`capture_centered2.wav` at 76800 Hz.
 
 Filenames and the sample rate are hardcoded. Run it from the directory
 containing `capture.raw`.
@@ -63,8 +63,11 @@ Sample captures and plots from earlier experiments:
 | `output.png` | Example plot from `dsp.py`. |
 | `output_csv.png` | Example plot from `graph_csv.py`. |
 
-These are experiment artifacts, not build inputs. They can be regenerated
-from a new capture if you don't need the originals.
+These are experiment artifacts, not build inputs. They are legacy
+44 kHz-based captures (26.4/70.4 kHz WAV headers); the script defaults
+above target 48 kHz equivalents (86400/76800, with 28800 for the
+26.4 kHz-style centered output). To reproduce the old plots, set the
+constants back to 79200/70400/26400.
 
 ## Requirements
 

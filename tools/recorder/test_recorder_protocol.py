@@ -9,7 +9,7 @@ real FrameParser in recorder_core.protocol.
 Firmware flow (verified against fsk_decoder.c + main.c): the FSK decoder
 state machine goes IDLE->DECODING as soon as the input buffer is non-empty
 and drains whatever is in it that cycle (~1024 samples = one ADC IRQ
-batch at 44.1 kHz, up to 3072 if the main loop lags). recorder_flush()
+batch at 48 kHz, up to 3072 if the main loop lags). recorder_flush()
 runs after every main-loop iteration.
 
 Test cases:

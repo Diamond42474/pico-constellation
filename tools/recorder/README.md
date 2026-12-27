@@ -47,7 +47,7 @@ to the output file.
 | `--port` | (required) | Serial port, e.g. `COM5` or `/dev/ttyACM0` |
 | `--out` | timestamped file in `recordings/` | Output float32 file for GNU Radio |
 | `--duration` | run until Ctrl+C | Recording length in seconds |
-| `--expected-rate` | `44100` | Nominal ADC rate, used in the status line |
+| `--expected-rate` | `48000` | Nominal ADC rate, used in the status line |
 
 ### Launcher
 
@@ -96,21 +96,24 @@ automatically.
 Each capture writes three files sharing one basename:
 
 - `<name>.dat` — headerless little-endian float32, mono, at
-  44.1 kHz. Each sample is the exact numeric value of the uint16
+  48 kHz. Each sample is the exact numeric value of the uint16
   ADC code that produced it — no offset and no scaling — so the ADC
   stream is preserved losslessly (float32 represents every uint16
   value exactly). For GNU Radio, use a **File Source** block with
-  **Type = Float** and set the flowgraph rate to 44100 Hz.
+  **Type = Float** and set the flowgraph rate to 48000 Hz.
 - `<name>.raw` — the exact little-endian uint16 ADC stream as
   received from the device. Best for replaying recordings through
   parsers/tests written in Python or C.
-- `<name>.wav` — 16-bit PCM WAV at 44.1 kHz for playback in audio
+- `<name>.wav` — 16-bit PCM WAV at 48 kHz for playback in audio
   tools. PCM is signed, so codes are re-centered (`code - 32768`);
   the `.dat` and `.raw` files keep the exact ADC values.
 
 The sample rate comes from the `SAMPLE_RATE` constant in
 `recorder_core/session.py` — change it there if the firmware rate
 ever changes, and set the same rate in the GNU Radio flowgraph.
+
+Existing files in `recordings/` are 44.1 kHz captures; their headers
+and data stay 44.1 kHz. The 48 kHz default applies to new recordings.
 
 ```python
 import numpy as np

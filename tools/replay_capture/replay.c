@@ -11,9 +11,9 @@
  * Build:
  *   make
  * Run:
- *   ./replay_capture capture.dat              # 500 baud, 44100 Hz, threshold 0.10
- *   ./replay_capture capture.dat 500 44100 0 0.10
- *   ./replay_capture capture.raw 500 44100 1 0.10   # uint16 .raw
+ *   ./replay_capture capture.dat              # 500 baud, 48000 Hz, threshold 0.10
+ *   ./replay_capture capture.dat 500 48000 0 0.10
+ *   ./replay_capture capture.raw 500 48000 1 0.10   # uint16 .raw
  */
 
 #define _POSIX_C_SOURCE 200809L
@@ -71,7 +71,7 @@ int main(int argc, char **argv)
 {
     if (argc < 2) {
         fprintf(stderr,
-                "usage: %s capture.dat [baud=500] [sample_rate=44100] [uint16=0] [threshold=0.10]\n"
+                "usage: %s capture.dat [baud=500] [sample_rate=48000] [uint16=0] [threshold=0.10]\n"
                 "  .dat is headerless little-endian float32 ADC codes (recorder format)\n"
                 "  .raw is little-endian uint16; pass 1 as the 4th argument\n",
                 argv[0]);
@@ -80,7 +80,7 @@ int main(int argc, char **argv)
 
     const char *path = argv[1];
     int baud = argc > 2 ? atoi(argv[2]) : 500;
-    int fs = argc > 3 ? atoi(argv[3]) : 44100;
+    int fs = argc > 3 ? atoi(argv[3]) : 48000;
     int as_uint16 = argc > 4 ? atoi(argv[4]) : 0;
     float threshold = argc > 5 ? atof(argv[5]) : pconfigFSK_POWER_THRESHOLD;
 

@@ -78,7 +78,7 @@ def main():
             if (
                 wf.getnchannels() != 1
                 or wf.getsampwidth() != 2
-                or wf.getframerate() != 44100
+                or wf.getframerate() != 48000
             ):
                 print(
                     f"FAIL: wav params ch={wf.getnchannels()} "

@@ -1,6 +1,6 @@
 import numpy as np
 
-sample_rate = 70400
+sample_rate = 76800
 
 data_u16 = np.fromfile("capture.raw", dtype=np.uint16)
 
