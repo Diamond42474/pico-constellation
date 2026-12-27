@@ -5,7 +5,7 @@ Record raw ADC samples streamed from a Pico Constellation recorder.
 Usage:
     python record.py --port COM5
     python record.py --port /dev/ttyACM0 --duration 30 --out capture.dat
-    python record.py --port COM5 --expected-rate 44100
+    python record.py --port COM5 --expected-rate 48000
 
 The wire protocol, serial source, and recording session live in the
 recorder_core package; this file is the command-line front end.
@@ -58,8 +58,8 @@ def main():
     ap.add_argument(
         "--expected-rate",
         type=float,
-        default=44100.0,
-        help="Nominal ADC sample rate. Default: 44100 Hz."
+        default=48000.0,
+        help="Nominal ADC sample rate. Default: 48000 Hz."
     )
 
     args = ap.parse_args()

@@ -29,8 +29,8 @@ Exploratory DSP/visualization for `capture.raw`:
 Edit the constants at the top (`FILENAME`, `SAMPLE_RATE`, `LOW_TONE`,
 `HIGH_TONE`, `BAUD_RATE`) for a different capture.
 
-> Note: the time axis uses `SAMPLE_RATE` (79200) while the filter design
-> uses 70400. That inconsistency is inherited from the original script;
+> Note: the time axis uses `SAMPLE_RATE` (86400) while the filter design
+> uses 76800. That inconsistency is inherited from the original script;
 > verify the rates before trusting the plotted results.
 
 ### `graph_csv.py`
@@ -46,7 +46,7 @@ will fail on first run.
 
 One-off helper that reads `capture.raw`, subtracts 2048 to convert the
 unsigned ADC values to centered signed samples, and writes
-`capture_centered2.wav` at 70400 Hz.
+`capture_centered2.wav` at 76800 Hz.
 
 Filenames and the sample rate are hardcoded. Run it from the directory
 containing `capture.raw`.
@@ -58,13 +58,16 @@ Sample captures and plots from earlier experiments:
 | File | What it is |
 |---|---|
 | `capture.raw` | Raw uint16 input used by the scripts above. |
-| `capture_centered.wav` | Centered WAV at 26.4 kHz. |
-| `capture_centered2.wav` | Centered WAV at 70.4 kHz (output of `center-shift.py`). |
+| `capture_centered.wav` | Centered WAV; checked-in header is legacy 26.4 kHz, 48 kHz equivalent 28.8 kHz. |
+| `capture_centered2.wav` | Centered WAV; checked-in header is legacy 70.4 kHz, 48 kHz equivalent 76.8 kHz (output of `center-shift.py`). |
 | `output.png` | Example plot from `dsp.py`. |
 | `output_csv.png` | Example plot from `graph_csv.py`. |
 
-These are experiment artifacts, not build inputs. They can be regenerated
-from a new capture if you don't need the originals.
+These are experiment artifacts, not build inputs. The checked-in WAVs
+are legacy 44 kHz-based captures with 26.4/70.4 kHz headers; the
+script defaults above use the 48 kHz equivalents (86400/76800, with
+28800 for the 26.4 kHz-style centered output). To reproduce the old
+plots, set the constants back to 79200/70400/26400.
 
 ## Requirements
 

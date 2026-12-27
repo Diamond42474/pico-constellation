@@ -52,5 +52,5 @@ cd tools/replay_capture
 cmake -S . -B build
 cmake --build build
 ./build/replay_capture path/to/capture.dat
-BIN=./build/replay_capture ./sweep.sh path/to/capture.dat 500 44100
+BIN=./build/replay_capture ./sweep.sh path/to/capture.dat 500 48000
 ```

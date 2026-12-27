@@ -28,7 +28,7 @@ from recorder_core.plotting import RollingBuffer, decimate_minmax
 from recorder_core.session import RecordingSession
 from recorder_core.source import SerialSource, list_serial_ports
 
-SAMPLE_RATE = 44100
+SAMPLE_RATE = 48000
 WINDOW_SECONDS = 5.0
 DISPLAY_POINTS = 2000
 TICK_MS = 50

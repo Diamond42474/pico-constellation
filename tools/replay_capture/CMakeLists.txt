@@ -14,6 +14,7 @@ set(Replay_SOURCES
     ${PEREGRINE_DIR}/Core/Src/decoding/packet_decoder.c
     ${PEREGRINE_DIR}/Core/Src/decoding/byte_assembler.c
     ${PEREGRINE_DIR}/Core/Src/packet.c
+    ${PEREGRINE_DIR}/Core/Src/crc16.c
     ${PEREGRINE_DIR}/Core/Src/dsp/filters.c
     ${PEREGRINE_DIR}/Core/Src/utils/goertzel.c
     ${PEREGRINE_DIR}/Core/Src/utils/time_utils.c

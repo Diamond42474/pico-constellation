@@ -29,29 +29,29 @@ cmake --build build
 
 ## Run
 
-The attached capture is a recorder `.dat` (headerless little-endian float32 ADC
-codes) at 500 baud / 44100 Hz. Defaults are set for that case:
+The tool default is 500 baud / 48000 Hz / threshold 0.10, matching the
+current recorder firmware and new recordings:
 
-```bash
+```
 ./build/replay_capture /path/to/capture.dat
 ```
 
 Explicit form:
 
-```bash
-./build/replay_capture capture.dat 500 44100 0 0.10
+```
+./build/replay_capture capture.dat 500 48000 0 0.10
 #                      file     baud  fs       uint16 threshold
 ```
 
 - `uint16=0` for the recorder `.dat` (float32); `uint16=1` for `.raw`
   (little-endian uint16). A `.raw` extension is also detected automatically.
 - `threshold` is the FSK power threshold. The pconfig default is 0.10, and the
-  tool default uses pconfig; this capture decodes 3 at 0.10. Use `0.02`
+  tool default uses pconfig; the attached capture decodes 3 at 0.10. Use `0.02`
   through `0.30` to tune; 0.30/0.40 drop one, 0.50 decodes none.
 - The tool prints each packet's source/destination/id/TTL/type/length/CRC, the
   payload hex, and ASCII, plus the approximate sample/time where it was decoded.
 
-Example output from the attached capture at 500/44100/threshold 0.10:
+Example output from the attached legacy 44.1 kHz capture at 500/44100/threshold 0.10:
 
 ```
 PACKET 0 at ~sample ... : src=0x01 dst=0x02 id=110 ttl=10 type=1 len=9 crc=0x034F
@@ -65,17 +65,19 @@ RESULT: 3 packet(s) decoded ...
 ## Threshold sweep
 
 ```bash
-BIN=./build/replay_capture ./sweep.sh /path/to/capture.dat 500 44100
+BIN=./build/replay_capture ./sweep.sh /path/to/capture.dat 500 48000
 ```
 
-This runs thresholds 0.02–0.50 and prints the packet count for each, useful for
+Use `44100` instead for the bundled legacy 44.1 kHz capture. This runs
+thresholds 0.02–0.50 and prints the packet count for each, useful for
 seeing how much margin a capture has.
 
 ## Important: threshold/gain
 
-The attached capture decodes cleanly with the real decoder at 500 baud / 44100 Hz
-using a threshold around **0.02–0.25**. With the current pconfig default of
-**0.10** it decodes all 3. At 0.30/0.40 it decodes 2; at 0.50 it decodes none.
+The attached legacy capture decodes cleanly with the real decoder at
+500 baud / 44100 Hz using a threshold around **0.02–0.25**. With the
+current pconfig default of **0.10** it decodes all 3. At 0.30/0.40 it
+decodes 2; at 0.50 it decodes none.
 The old 0.5 default was too high for this capture; pconfig now defaults to
 0.10. This is a gain/level issue, not a baud-rate issue: the 500 baud decoder
 works for this capture.
@@ -88,15 +90,17 @@ although the preamble and CRC keep false packets unlikely.
 
 `pconfig.h` now defaults to `pconfigBAUD_RATE (500)` and
 `pconfigFSK_POWER_THRESHOLD (0.10f)` (and therefore `pconfigSAMPLES_PER_SYMBOL`
-88 at 44100 Hz), matching the tool default and this capture. If you replay a
-capture recorded at another baud/sample rate/threshold, pass those values
-explicitly; the tool prints a warning when the CLI baud/sample rate differ from
-pconfig.
+96 at 48000 Hz), matching the tool default and new recordings. The attached
+capture is the older 44100 Hz fixture (88 samples/symbol at 500 baud); replay
+it with `44100` explicitly. If you replay a capture recorded at another
+baud/sample rate/threshold, pass those values explicitly; the tool prints a
+warning when the CLI baud/sample rate differ from pconfig.
 
 ## Format notes
 
-- Recorder `.dat`: headerless little-endian float32, mono, 44100 Hz by default;
-  each value is the ADC code (the recorder writes uint16 codes as float32).
+- Recorder `.dat`: headerless little-endian float32, mono, 48000 Hz for new
+  recordings (the bundled example is the older 44100 Hz capture); each value
+  is the ADC code (the recorder writes uint16 codes as float32).
 - Recorder `.raw`: little-endian uint16 ADC codes.
 - The tool assumes a 12-bit ADC code centered at 2048 and clamps to 0..4095.
   If you have a 16-bit or otherwise scaled capture, adjust the centering/clamping

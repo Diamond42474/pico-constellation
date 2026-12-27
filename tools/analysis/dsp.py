@@ -4,7 +4,7 @@ from scipy.signal import butter, lfilter
 
 # ===== CONFIG =====
 FILENAME = "capture.raw"
-SAMPLE_RATE = 79200  # change if different
+SAMPLE_RATE = 86400  # change if different
 LOW_TONE = 1200
 HIGH_TONE = 2200
 BAUD_RATE = 32
@@ -18,8 +18,8 @@ data = (data - 2048) / 2048.0
 
 data = data * 2
 
-sos1200 = butter(4, [1000, 1400], btype='band', fs=70400, output='sos')
-sos2200 = butter(4, [2000, 2400], btype='band', fs=70400, output='sos')
+sos1200 = butter(4, [1000, 1400], btype='band', fs=76800, output='sos')
+sos2200 = butter(4, [2000, 2400], btype='band', fs=76800, output='sos')
 
 #print("1200 SOS:")
 #print(sos1200)

@@ -4,7 +4,7 @@ set -euo pipefail
 
 file="${1:-capture.dat}"
 baud="${2:-500}"
-fs="${3:-44100}"
+fs="${3:-48000}"
 
 BIN="${BIN:-./replay_capture}"
 if [[ ! -x "$BIN" ]]; then
