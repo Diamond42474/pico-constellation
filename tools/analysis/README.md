@@ -58,16 +58,16 @@ Sample captures and plots from earlier experiments:
 | File | What it is |
 |---|---|
 | `capture.raw` | Raw uint16 input used by the scripts above. |
-| `capture_centered.wav` | Centered WAV at 26.4 kHz. |
-| `capture_centered2.wav` | Centered WAV at 70.4 kHz (output of `center-shift.py`). |
+| `capture_centered.wav` | Centered WAV; checked-in header is legacy 26.4 kHz, 48 kHz equivalent 28.8 kHz. |
+| `capture_centered2.wav` | Centered WAV; checked-in header is legacy 70.4 kHz, 48 kHz equivalent 76.8 kHz (output of `center-shift.py`). |
 | `output.png` | Example plot from `dsp.py`. |
 | `output_csv.png` | Example plot from `graph_csv.py`. |
 
-These are experiment artifacts, not build inputs. They are legacy
-44 kHz-based captures (26.4/70.4 kHz WAV headers); the script defaults
-above target 48 kHz equivalents (86400/76800, with 28800 for the
-26.4 kHz-style centered output). To reproduce the old plots, set the
-constants back to 79200/70400/26400.
+These are experiment artifacts, not build inputs. The checked-in WAVs
+are legacy 44 kHz-based captures with 26.4/70.4 kHz headers; the
+script defaults above use the 48 kHz equivalents (86400/76800, with
+28800 for the 26.4 kHz-style centered output). To reproduce the old
+plots, set the constants back to 79200/70400/26400.
 
 ## Requirements
 
