@@ -13,14 +13,13 @@ set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Ofast")
 
 # Source files
 add_executable(${PROJECT_NAME}
-	#src/transmitter.c
+	src/transmitter.c
     #src/receiver.c
     #src/test.c
     #src/main.c
-    src/recorder.c
+    #src/recorder.c
 
     # Drivers
-    src/drivers/ad9833.c
     src/drivers/adc_hal.c
 
     # Network
@@ -56,26 +55,13 @@ target_link_libraries(${PROJECT_NAME}
     # Constellation
     peregrine-constellation
 
-    # Hardware drivers
-    fhdm-ad9833-pico
-
     # Utility libraries
     c-logger
 )
 
 # add_definitions(-DFIXED_POINT=16 -Dkiss_fft_scalar=uint16_t)
-add_compile_definitions(${PROJECT_NAME} 
-PRIVATE 
-    pconfig_DEBUG_RECORDING_ENABLED=1   # Stream raw ADC samples to the host over USB CDC
-    #LWIP_PROVIDE_ERRNO=1
-)
-
-# The FSK decoder in the library calls debug_handle_recording() per sample
-# when this flag is set, so it must be defined for the library target too.
-target_compile_definitions(peregrine-constellation-impl
-    PRIVATE
-        pconfig_DEBUG_RECORDING_ENABLED=1
-)
+# The transmitter build does not stream raw ADC samples, so the recorder-only
+# pconfig_DEBUG_RECORDING_ENABLED flag is intentionally not defined here.
 
 target_compile_options(${PROJECT_NAME} PRIVATE -Ofast)
 
